@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAN魔方 · 历史成绩+复盘（稳定版）</title>
+    <style>
+        /* ==== 样式部分 ==== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* 浅色主题 */
+        body.theme-light {
+            background-color: #ffffff;
+            color: #222222;
+        }
+        body.theme-light #top-bar {
+            background-color: #f0f0f0;
+            border-bottom: 1px solid #cccccc;
+        }
+        body.theme-light #scramble-area {
+            background-color: #f8f8f8;
+            border: 1px solid #dddddd;
+        }
+        body.theme-light .scramble-step {
+            background-color: #e0e0e0;
+            color: #333333;
+        }
+        body.theme-light .scramble-step.completed {
+            background-color: #c0c0c0;
+            color: #666666;
+        }
+        body.theme-light .scramble-step.current {
+            background-color: #00aaff;
+            color: white;
+        }
+        body.theme-light .scramble-step.error {
+            background-color: #ff3333;
+            color: white;
+        }
+        body.theme-light #timer-area {
+            background-color: #f0f0f0;
+            border-color: #00aaff;
+            color: #00aaff;
+        }
+        body.theme-light #status-badge {
+            background-color: #e0e0e0;
+            border-color: #aaaaaa;
+        }
+        body.theme-light #newScrambleBtn {
+            background-color: #6c5ce7;
+            color: white;
+        }
+        body.theme-light #controls {
+            background-color: #f0f0f0;
+            border: 1px solid #cccccc;
+        }
+        body.theme-light #status {
+            color: #444444;
+        }
+        body.theme-light #connectBtn, body.theme-light #resetGyroBtn {
+            background-color: #00aaff;
+            color: white;
+        }
+        body.theme-light #resetGyroBtn {
+            background-color: #6c5ce7;
+        }
+        body.theme-light .floating-info {
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+        }
+        body.theme-light #log-container {
+            background-color: rgba(0,0,0,0.7);
+            color: #0f0;
+            border: 1px solid #333;
+        }
+        body.theme-light .badge {
+            color: rgba(0,0,0,0.5);
+        }
+        body.theme-light #custom-toast {
+            background-color: rgba(30,30,40,0.95);
+            color: white;
+        }
+        body.theme-light #settings-panel {
+            background: rgba(240,240,240,0.95);
+            border-color: #ccc;
+            color: #222;
+        }
+        body.theme-light .history-item {
+            background-color: #e8e8e8;
+            border: 1px solid #ccc;
+        }
+        body.theme-light .history-item:hover {
+            background-color: #d0d0d0;
+        }
+
+        /* 深色主题 */
+        body.theme-dark {
+            background-color: #111;
+            color: #eee;
+        }
+        body.theme-dark #top-bar {
+            background-color: rgba(20,20,30,0.98);
+            border-bottom: 1px solid #333;
+        }
+        body.theme-dark #scramble-area {
+            background-color: #1e1e2a;
+            border: 1px solid #3a3a4a;
+        }
+        body.theme-dark .scramble-step {
+            background-color: #2a2a36;
+            color: #ddf;
+        }
+        body.theme-dark .scramble-step.completed {
+            background-color: #1a1a24;
+            color: #6a6a7a;
+        }
+        body.theme-dark .scramble-step.current {
+            background-color: #00aaff;
+            color: white;
+        }
+        body.theme-dark .scramble-step.error {
+            background-color: #ff3333;
+            color: white;
+        }
+        body.theme-dark #timer-area {
+            background-color: #00000040;
+            border-color: #00aaff;
+            color: #00aaff;
+        }
+        body.theme-dark #status-badge {
+            background-color: #2a2a36;
+            border-color: #4a4a5a;
+        }
+        body.theme-dark #newScrambleBtn {
+            background-color: #6c5ce7;
+            color: white;
+        }
+        body.theme-dark #controls {
+            background-color: rgba(30,30,40,0.95);
+            border: 1px solid #444;
+        }
+        body.theme-dark #status {
+            color: #ddd;
+        }
+        body.theme-dark #connectBtn {
+            background-color: #00aaff;
+            color: white;
+        }
+        body.theme-dark #resetGyroBtn {
+            background-color: #6c5ce7;
+            color: white;
+        }
+        body.theme-dark .floating-info {
+            background-color: rgba(0,0,0,0.6);
+            color: white;
+        }
+        body.theme-dark #log-container {
+            background-color: rgba(0,0,0,0.7);
+            color: #0f0;
+            border: 1px solid #333;
+        }
+        body.theme-dark .badge {
+            color: rgba(255,255,255,0.3);
+        }
+        body.theme-dark #custom-toast {
+            background-color: rgba(30,30,40,0.95);
+            color: white;
+        }
+        body.theme-dark #settings-panel {
+            background: rgba(30,30,40,0.95);
+            border-color: #444;
+            color: white;
+        }
+        body.theme-dark .history-item {
+            background-color: #2a2a36;
+            border: 1px solid #555;
+        }
+        body.theme-dark .history-item:hover {
+            background-color: #3a3a46;
+        }
+
+        #top-bar {
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            z-index: 30;
+            flex-shrink: 0;
+        }
+        #scramble-area {
+            flex: 1 1 100%;
+            padding: 8px 12px;
+            border-radius: 16px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        .scramble-label {
+            font-size: 14px;
+            line-height: 28px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .scramble-steps-grid {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(40px, auto));
+            gap: 6px 4px;
+            align-items: center;
+        }
+        .scramble-step {
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 16px;
+            text-align: center;
+            transition: 0.1s;
+            white-space: nowrap;
+        }
+        .scramble-step.completed {
+            text-decoration: line-through;
+        }
+        .scramble-step.current {
+            box-shadow: 0 0 10px #00aaff88;
+        }
+        .scramble-step.error {
+            box-shadow: 0 0 10px #ff333388;
+        }
+        #timer-area {
+            font-family: 'Fira Code', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid;
+            text-align: center;
+            flex: 0 0 auto;
+        }
+        #status-badge {
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+            border: 1px solid;
+            white-space: nowrap;
+        }
+        #newScrambleBtn {
+            border: none;
+            font-size: 16px;
+            padding: 10px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.2);
+            white-space: nowrap;
+            flex: 0 0 auto;
+            touch-action: manipulation;
+        }
+        #newScrambleBtn:disabled {
+            background-color: #555 !important;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            width: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .floating-info {
+            position: absolute;
+            left: 12px;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            backdrop-filter: blur(4px);
+            z-index: 20;
+            pointer-events: none;
+        }
+        #macAddress { top: 10px; border: 1px solid #ffaa0055; }
+        #gyroInfo { top: 50px; border: 1px solid #00ffaa55; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #modelInfo { top: 90px; border: 1px solid #00aaff33; }
+        #controls {
+            position: absolute;
+            bottom: 16px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            gap: 10px;
+            backdrop-filter: blur(8px);
+            padding: 12px 16px;
+            border-radius: 60px;
+            border: 1px solid;
+            z-index: 25;
+            align-items: center;
+            justify-content: space-between;
+        }
+        #status {
+            font-size: 14px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        #connectBtn, #resetGyroBtn {
+            border: none;
+            font-size: 16px;
+            padding: 12px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            border: 1px solid rgba(255,255,255,0.2);
+            flex: 1 1 0;
+            min-width: 120px;
+            touch-action: manipulation;
+        }
+        #connectBtn:disabled, #resetGyroBtn:disabled {
+            background-color: #555 !important;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        #log-container {
+            position: absolute;
+            bottom: 100px;
+            left: 12px;
+            right: 12px;
+            max-height: 100px;
+            border-radius: 16px;
+            padding: 8px 12px;
+            backdrop-filter: blur(4px);
+            border: 1px solid;
+            z-index: 18;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            transition: opacity 0.2s;
+        }
+        #log-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .badge {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            font-size: 10px;
+            z-index: 30;
+        }
+        #custom-toast {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            backdrop-filter: blur(10px);
+            border: 2px solid #ff5555;
+            border-radius: 16px;
+            padding: 20px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 250px;
+        }
+        #toast-message {
+            margin-bottom: 10px;
+        }
+        #toast-close {
+            background: #ff5555;
+            border: none;
+            color: white;
+            font-size: 16px;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            align-self: center;
+            border: 1px solid #ff8888;
+            display: none;
+        }
+
+        #settings-btn {
+            background: transparent;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0 8px;
+            line-height: 1;
+            color: inherit;
+        }
+        #settings-panel {
+            position: absolute;
+            top: 60px;
+            right: 12px;
+            backdrop-filter: blur(8px);
+            border: 1px solid;
+            border-radius: 16px;
+            padding: 16px;
+            z-index: 40;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 260px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .setting-item label {
+            font-size: 14px;
+        }
+        .setting-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .color-picker {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .color-swatch:hover {
+            transform: scale(1.1);
+        }
+        .color-swatch.active {
+            border-color: #00aaff;
+            box-shadow: 0 0 5px #00aaff;
+        }
+        .history-header {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .history-list {
+            margin-top: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .history-list.expanded {
+            display: flex;
+        }
+        .history-item {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-time {
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+        }
+        .history-scramble {
+            font-family: 'Fira Code', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+        .empty-history {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            padding: 8px;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/",
+                "gan-web-bluetooth": "https://esm.sh/gan-web-bluetooth@3.0.2",
+                "rxjs": "https://esm.sh/rxjs@7.8.1",
+                "aes-js": "https://esm.sh/aes-js@3.1.2"
+            }
+        }
+    </script>
+</head>
+<body class="theme-dark">
+    <div id="custom-toast">
+        <div id="toast-message"></div>
+        <button id="toast-close">确定</button>
+    </div>
+
+    <div id="top-bar">
+        <div id="scramble-area">
+            <span class="scramble-label">打乱:</span>
+            <div id="scramble-steps-container" class="scramble-steps-grid"></div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; width: 100%;">
+            <div id="timer-area">0.00</div>
+            <div id="status-badge">空闲</div>
+            <button id="newScrambleBtn" disabled>🔄 打乱</button>
+            <button id="settings-btn">⚙️</button>
+        </div>
+    </div>
+
+    <div id="settings-panel">
+        <div class="setting-item">
+            <label>显示日志</label>
+            <input type="checkbox" id="show-log" checked>
+        </div>
+        <div class="setting-item">
+            <label>3D背景色</label>
+            <div class="color-picker" id="bg-color-picker"></div>
+        </div>
+        <!-- 增强稳定性模式 -->
+        <div class="setting-item">
+            <label>增强稳定性模式</label>
+            <input type="checkbox" id="stable-mode" checked>
+        </div>
+        <div class="history-header" id="history-header">
+            <span>📋 历史成绩</span>
+            <span style="font-size: 12px;">▼</span>
+        </div>
+        <div class="history-list" id="history-list">
+            <div class="empty-history">暂无成绩</div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="macAddress" class="floating-info"></div>
+    <div id="gyroInfo" class="floating-info">🧭 姿态: 等待数据...</div>
+    <div id="modelInfo" class="floating-info">未连接</div>
+
+    <div id="log-container"><span id="log">[系统] 初始化完成，点击下方按钮连接魔方</span></div>
+
+    <div id="controls">
+        <span id="status">⚪ 未连接</span>
+        <button id="connectBtn">🔗 连接魔方</button>
+        <button id="resetGyroBtn" disabled>🧭 重置</button>
+    </div>
+    <div class="badge">历史成绩 | 复盘 | 反光优化</div>
+
+    <!-- 复盘弹窗 -->
+    <div id="replay-modal" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(30,30,40,0.95); backdrop-filter: blur(10px); border: 2px solid #00aaff; border-radius: 16px; padding: 20px; z-index: 200; min-width: 300px; max-width: 80%; color: white; flex-direction: column; gap: 15px;">
+        <div style="font-size: 18px; font-weight: 600; margin-bottom: 10px;">📋 解法复盘</div>
+        <div><strong>打乱公式:</strong></div>
+        <div id="replay-scramble" style="font-family: 'Fira Code', monospace; background: #2a2a36; padding: 8px; border-radius: 8px; margin-bottom: 10px; word-break: break-all;"></div>
+        <div><strong>玩家解法:</strong></div>
+        <div id="replay-solution" style="font-family: 'Fira Code', monospace; background: #2a2a36; padding: 8px; border-radius: 8px; margin-bottom: 10px; word-break: break-all;"></div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button id="replay-close" style="background: #555; border: none; color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer;">关闭</button>
+            <button id="replay-load" style="background: #00aaff; border: none; color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer;">加载打乱</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // ==================== 依赖导入 ====================
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { connectGanCube } from 'gan-web-bluetooth';
+
+        // ==================== 工具函数 ====================
+        const logEl = document.getElementById('log');
+        function log(msg, ...args) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const line = `[${time}] ${msg}`;
+            logEl.innerHTML += line + '\n';
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(line, ...args);
+        }
+        function error(msg, ...args) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            const line = `❌ [${time}] ${msg}`;
+            logEl.innerHTML += line + '\n';
+            logEl.scrollTop = logEl.scrollHeight;
+            console.error(line, ...args);
+        }
+        const toast = document.getElementById('custom-toast');
+        const toastMsg = document.getElementById('toast-message');
+        function showToast(msg, duration = 500) {
+            toastMsg.textContent = msg;
+            toast.style.display = 'flex';
+            if (duration > 0) {
+                setTimeout(() => { toast.style.display = 'none'; }, duration);
+            }
+        }
+        function inverseMove(move) {
+            if (move.endsWith('2')) return move;
+            if (move.endsWith("'")) return move[0];
+            return move + "'";
+        }
+        function compareMoves(move1, move2) {
+            return move1 === move2; // 严格比较
+        }
+
+        // ==================== 3D场景 ====================
+        let scene, camera, renderer, controls;
+        let cubeGroup;
+        let stickers = [];
+        const colorMap = {
+            'U': 0xffffff, 'R': 0xff3300, 'F': 0x00cc33,
+            'D': 0xffdd00, 'L': 0xff8800, 'B': 0x0066ff
+        };
+        let gyroReference = null;
+        let latestGyroQuat = null;
+        let needGyroUpdate = false;
+        let latestRawThree = null;
+        const gyroEl = document.getElementById('gyroInfo');
+
+        function convertQuaternion(q) {
+            return new THREE.Quaternion(q.x, q.z, -q.y, q.w);
+        }
+
+        function init3D(container, bgColor) {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(bgColor);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(2, 3, 2);
+            scene.add(dirLight);
+
+            const backLight = new THREE.PointLight(0x88aaff, 0.5);
+            backLight.position.set(-2, 1, -2);
+            scene.add(backLight);
+
+            const bottomLight = new THREE.PointLight(0x88aaff, 0.3);
+            bottomLight.position.set(0, -2, 0);
+            scene.add(bottomLight);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(4, 3, 5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.target.set(0, 0, 0);
+            controls.maxPolarAngle = Math.PI / 2;
+            controls.enableZoom = true;
+            controls.enablePan = false;
+            controls.rotateSpeed = 0.8;
+
+            cubeGroup = new THREE.Group();
+            scene.add(cubeGroup);
+            createStickers();
+            animate();
+        }
+
+        function createStickers() {
+            const size = 0.86, gap = 0.04, dist = 1.54;
+            const faceDefs = [
+                { name: 'U', offset: [0, dist, 0], rowDir: [0, 0, -1], colDir: [1, 0, 0] },
+                { name: 'R', offset: [dist, 0, 0], rowDir: [0, 1, 0], colDir: [0, 0, 1] },
+                { name: 'F', offset: [0, 0, dist], rowDir: [0, 1, 0], colDir: [1, 0, 0] },
+                { name: 'D', offset: [0, -dist, 0], rowDir: [0, 0, 1], colDir: [1, 0, 0] },
+                { name: 'L', offset: [-dist, 0, 0], rowDir: [0, 1, 0], colDir: [0, 0, -1] },
+                { name: 'B', offset: [0, 0, -dist], rowDir: [0, 1, 0], colDir: [-1, 0, 0] }
+            ];
+            stickers = [];
+            for (let f of faceDefs) {
+                const offset = new THREE.Vector3(...f.offset);
+                const rowDir = new THREE.Vector3(...f.rowDir).normalize();
+                const colDir = new THREE.Vector3(...f.colDir).normalize();
+                const normal = offset.clone().normalize();
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 3; col++) {
+                        const r = (1 - row) * (size + gap);
+                        const c = (col - 1) * (size + gap);
+                        const center = offset.clone()
+                            .add(rowDir.clone().multiplyScalar(r))
+                            .add(colDir.clone().multiplyScalar(c));
+                        const geometry = new THREE.PlaneGeometry(size, size);
+                        const material = new THREE.MeshStandardMaterial({
+                            color: 0xcccccc,
+                            roughness: 0.8,
+                            metalness: 0.0,
+                            emissive: 0x000000,
+                            side: THREE.DoubleSide
+                        });
+                        const sticker = new THREE.Mesh(geometry, material);
+                        sticker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+                        sticker.position.copy(center);
+                        cubeGroup.add(sticker);
+                        stickers.push(sticker);
+                    }
+                }
+            }
+            log(`3D贴片创建完成，共 ${stickers.length} 个（反光优化）`);
+        }
+
+        function updateFacelets(facelets) {
+            if (!facelets || facelets.length !== 54) return;
+            for (let i = 0; i < 54; i++) {
+                const ch = facelets[i];
+                if (stickers[i]) stickers[i].material.color.setHex(colorMap[ch] || 0x333333);
+            }
+        }
+
+        function handleGyro(quaternion) {
+            const rawThree = convertQuaternion(quaternion);
+            latestRawThree = rawThree;
+            let finalQuat;
+            if (gyroReference) {
+                finalQuat = gyroReference.clone().invert().multiply(rawThree);
+            } else {
+                finalQuat = rawThree;
+            }
+            latestGyroQuat = finalQuat;
+            needGyroUpdate = true;
+            gyroEl.innerHTML = `🧭 姿态: x=${quaternion.x.toFixed(3)}, y=${quaternion.y.toFixed(3)}, z=${quaternion.z.toFixed(3)}, w=${quaternion.w.toFixed(3)}`;
+        }
+
+        function resetGyro() {
+            if (latestRawThree) {
+                gyroReference = latestRawThree.clone();
+                cubeGroup.quaternion.set(0, 0, 0, 1);
+                needGyroUpdate = false;
+                latestGyroQuat = null;
+                log('陀螺仪已重置');
+            } else {
+                error('尚无陀螺仪数据');
+            }
+        }
+
+        function setBackgroundColor(color) {
+            if (scene) scene.background = new THREE.Color(color);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (needGyroUpdate && latestGyroQuat) {
+                cubeGroup.quaternion.copy(latestGyroQuat);
+                needGyroUpdate = false;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function resizeRenderer() {
+            const container = document.getElementById('canvas-container');
+            if (camera && renderer) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+
+        // ==================== 测速状态机 ====================
+        const STATE_IDLE = 'idle';
+        const STATE_SCRAMBLING = 'scrambling';
+        const STATE_OBSERVING = 'observing';
+        const STATE_TIMING = 'timing';
+        const STATE_DNF = 'dnf';
+        const STATE_SOLVED = 'solved';
+
+        let currentState = STATE_IDLE;
+        let scrambleSteps = [];
+        let currentStepIndex = 0;
+        let observeTimer = null;
+        let timingStartTime = null;
+        let timingInterval = null;
+        let undoStepIndex = -1;
+        let pendingHalf = null;
+        let playerSolution = []; // 记录玩家解法
+        const SOLVED_FACELETS = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
+
+        let onStateUpdateCallback = null;
+        let onSolvedCallback = null;
+
+        function setOnStateUpdateCallback(cb) { onStateUpdateCallback = cb; }
+        function setOnSolvedCallback(cb) { onSolvedCallback = cb; }
+
+        function notifyUI(extra) {
+            if (onStateUpdateCallback) onStateUpdateCallback(extra);
+        }
+
+        function recordPlayerMove(moveStr) {
+            playerSolution.push(moveStr);
+            log(`记录解法: ${moveStr}`);
+        }
+
+        function resetPlayerSolution() {
+            playerSolution = [];
+        }
+
+        function generateScramble(length = 20) {
+            const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
+            const dirs = ['', "'", '2'];
+            let lastFace = null;
+            const scramble = [];
+            for (let i = 0; i < length; i++) {
+                let face;
+                do { face = faces[Math.floor(Math.random() * 6)]; } while (face === lastFace);
+                lastFace = face;
+                const dir = dirs[Math.floor(Math.random() * 3)];
+                scramble.push(face + dir);
+            }
+            return scramble;
+        }
+
+        function checkScrambleComplete() {
+            if (currentStepIndex >= scrambleSteps.length) {
+                currentState = STATE_OBSERVING;
+                let observeTimeLeft = 15;
+                notifyUI(observeTimeLeft);
+                observeTimer = setInterval(() => {
+                    observeTimeLeft--;
+                    notifyUI(observeTimeLeft);
+                    if (observeTimeLeft <= 0) {
+                        clearInterval(observeTimer);
+                        observeTimer = null;
+                        if (currentState === STATE_OBSERVING) {
+                            currentState = STATE_DNF;
+                            notifyUI('DNF');
+                            log('观察超时 DNF');
+                        }
+                    }
+                }, 1000);
+                log('打乱完成，进入观察');
+            }
+        }
+
+        function checkAndRemoveUndo() {
+            if (undoStepIndex !== -1 && currentStepIndex > undoStepIndex) {
+                scrambleSteps.splice(undoStepIndex, 1);
+                currentStepIndex--;
+                undoStepIndex = -1;
+                notifyUI();
+                log('撤销步骤完成并移除');
+            }
+        }
+
+        function triggerError(stepIdx, wrongMove, expectedMove) {
+            log(`打乱错误：期望 ${expectedMove}，实际 ${wrongMove}，插入逆步骤`);
+            const undoMove = inverseMove(wrongMove);
+            scrambleSteps.splice(stepIdx, 0, undoMove);
+            undoStepIndex = stepIdx;
+            pendingHalf = null;
+            notifyUI();
+            showToast(`错误，请执行逆步骤: ${undoMove}`, 500);
+        }
+
+        function handleMoveForTiming(moveEvent) {
+            const { face, direction } = moveEvent;
+            const currentMoveStr = 'URFDLB'[face] + (direction === 1 ? "'" : '');
+
+            if (currentState === STATE_OBSERVING) {
+                if (observeTimer) {
+                    clearInterval(observeTimer);
+                    observeTimer = null;
+                }
+                currentState = STATE_TIMING;
+                timingStartTime = performance.now();
+                timingInterval = setInterval(() => {
+                    if (currentState === STATE_TIMING) {
+                        const elapsed = performance.now() - timingStartTime;
+                        notifyUI(elapsed);
+                    } else {
+                        clearInterval(timingInterval);
+                    }
+                }, 30);
+                log('开始计时');
+                notifyUI();
+                return;
+            }
+
+            if (currentState !== STATE_SCRAMBLING) return;
+
+            // 处理撤销步骤
+            if (undoStepIndex !== -1) {
+                const expectedMove = scrambleSteps[undoStepIndex];
+                if (compareMoves(currentMoveStr, expectedMove)) {
+                    if (expectedMove.endsWith('2')) {
+                        if (!pendingHalf) {
+                            pendingHalf = { face, direction, stepIndex: undoStepIndex };
+                            log('撤销半转第一次');
+                            return;
+                        } else {
+                            if (face === pendingHalf.face && direction === pendingHalf.direction) {
+                                log('撤销半转完成');
+                                pendingHalf = null;
+                                currentStepIndex = undoStepIndex + 1;
+                                recordPlayerMove(expectedMove);
+                                checkAndRemoveUndo();
+                                notifyUI();
+                                checkScrambleComplete();
+                                return;
+                            } else {
+                                log('撤销半转方向错误，忽略');
+                                return;
+                            }
+                        }
+                    } else {
+                        currentStepIndex = undoStepIndex + 1;
+                        recordPlayerMove(currentMoveStr);
+                        checkAndRemoveUndo();
+                        notifyUI();
+                        checkScrambleComplete();
+                        return;
+                    }
+                } else {
+                    triggerError(currentStepIndex, currentMoveStr, scrambleSteps[currentStepIndex]);
+                    return;
+                }
+            }
+
+            // 处理半转中的第二次
+            if (pendingHalf) {
+                if (face !== pendingHalf.face || direction !== pendingHalf.direction) {
+                    triggerError(pendingHalf.stepIndex, currentMoveStr, scrambleSteps[pendingHalf.stepIndex]);
+                    pendingHalf = null;
+                    return;
+                }
+                log(`半转完成 (${scrambleSteps[pendingHalf.stepIndex]})`);
+                currentStepIndex++;
+                recordPlayerMove(scrambleSteps[pendingHalf.stepIndex]);
+                pendingHalf = null;
+                notifyUI();
+                checkScrambleComplete();
+                return;
+            }
+
+            // 处理常规步骤
+            if (currentStepIndex >= scrambleSteps.length) return;
+            const expectedMove = scrambleSteps[currentStepIndex];
+
+            if (expectedMove.endsWith('2')) {
+                const expectedFace = expectedMove[0];
+                if ('URFDLB'[face] !== expectedFace) {
+                    triggerError(currentStepIndex, currentMoveStr, expectedMove);
+                    return;
+                }
+                pendingHalf = { face, direction, stepIndex: currentStepIndex };
+                log(`半转开始，等待第二次相同转动 (${expectedMove})`);
+                return;
+            }
+
+            if (compareMoves(currentMoveStr, expectedMove)) {
+                currentStepIndex++;
+                recordPlayerMove(currentMoveStr);
+                notifyUI();
+                checkScrambleComplete();
+            } else {
+                triggerError(currentStepIndex, currentMoveStr, expectedMove);
+            }
+        }
+
+        function handleFaceletsForTiming(facelets) {
+            if (currentState === STATE_TIMING && facelets === SOLVED_FACELETS) {
+                const elapsed = performance.now() - timingStartTime;
+                const timeStr = (elapsed / 1000).toFixed(2);
+                currentState = STATE_SOLVED;
+                if (timingInterval) clearInterval(timingInterval);
+                timingInterval = null;
+                log(`复原完成 ${timeStr}秒`);
+                notifyUI(timeStr);
+                if (onSolvedCallback) onSolvedCallback(timeStr, [...scrambleSteps], [...playerSolution]);
+            }
+        }
+
+        function newScramble() {
+            if (observeTimer) clearTimeout(observeTimer);
+            if (timingInterval) clearInterval(timingInterval);
+            undoStepIndex = -1;
+            pendingHalf = null;
+            playerSolution = [];
+            scrambleSteps = generateScramble(20);
+            currentStepIndex = 0;
+            currentState = STATE_SCRAMBLING;
+            notifyUI();
+            log('新打乱已生成');
+        }
+
+        function loadHistoryScramble(record) {
+            if (observeTimer) clearTimeout(observeTimer);
+            if (timingInterval) clearInterval(timingInterval);
+            undoStepIndex = -1;
+            pendingHalf = null;
+            playerSolution = [];
+            scrambleSteps = [...record.scramble];
+            currentStepIndex = 0;
+            currentState = STATE_SCRAMBLING;
+            notifyUI();
+            log(`已加载历史打乱: ${record.time}`);
+        }
+
+        // ==================== 历史记录 ====================
+        let historyRecords = [];
+        const historyListEl = document.getElementById('history-list');
+        const replayModal = document.getElementById('replay-modal');
+        const replayScramble = document.getElementById('replay-scramble');
+        const replaySolution = document.getElementById('replay-solution');
+        const replayClose = document.getElementById('replay-close');
+        const replayLoad = document.getElementById('replay-load');
+        let currentHistoryRecord = null;
+
+        if (replayClose) {
+            replayClose.addEventListener('click', () => {
+                replayModal.style.display = 'none';
+            });
+        }
+        if (replayLoad) {
+            replayLoad.addEventListener('click', () => {
+                if (currentHistoryRecord) {
+                    loadHistoryScramble(currentHistoryRecord);
+                    replayModal.style.display = 'none';
+                }
+            });
+        }
+
+        function addHistoryRecord(time, scramble, solution) {
+            const safeSolution = Array.isArray(solution) ? solution : [];
+            const record = {
+                time: time,
+                scramble: [...scramble],
+                solution: [...safeSolution],
+                timestamp: Date.now()
+            };
+            historyRecords.unshift(record);
+            if (historyRecords.length > 20) historyRecords.pop();
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            historyListEl.innerHTML = '';
+            if (historyRecords.length === 0) {
+                historyListEl.innerHTML = '<div class="empty-history">暂无成绩</div>';
+                return;
+            }
+            historyRecords.forEach((rec) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                const scrambleStr = rec.scramble.join(' ');
+                item.innerHTML = `
+                    <span class="history-time">${rec.time}</span>
+                    <span class="history-scramble" title="${scrambleStr}">${scrambleStr.substring(0, 15)}${scrambleStr.length > 15 ? '…' : ''}</span>
+                `;
+                item.addEventListener('click', () => {
+                    currentHistoryRecord = rec;
+                    replayScramble.textContent = rec.scramble.join(' ');
+                    replaySolution.textContent = rec.solution && rec.solution.length > 0 ? rec.solution.join(' ') : '（无解法记录）';
+                    replayModal.style.display = 'flex';
+                });
+                historyListEl.appendChild(item);
+            });
+        }
+
+        let historyExpanded = false;
+        function toggleHistory() {
+            historyExpanded = !historyExpanded;
+            historyListEl.classList.toggle('expanded', historyExpanded);
+            const arrow = document.querySelector('#history-header span:last-child');
+            if (arrow) arrow.textContent = historyExpanded ? '▲' : '▼';
+        }
+
+        // ==================== 蓝牙连接 ====================
+        let connection = null;
+        let pollTimer = null;
+        let heartbeatTimer = null;
+        let subscription = null;
+
+        const macProvider = async (device, isFallback) => {
+            if (!isFallback) return null;
+            const input = prompt('请输入魔方MAC地址 (格式: 00:11:22:33:44:55)', '');
+            if (input && /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(input.trim())) {
+                return input.trim().toUpperCase().replace(/-/g, ':');
+            }
+            if (input) alert('MAC格式不正确');
+            return null;
+        };
+
+        function clearTimers() {
+            if (pollTimer) clearInterval(pollTimer);
+            if (heartbeatTimer) clearInterval(heartbeatTimer);
+            pollTimer = heartbeatTimer = null;
+        }
+
+        async function connectCube(stableMode) {
+            try {
+                if (subscription) {
+                    subscription.unsubscribe();
+                    subscription = null;
+                }
+                clearTimers();
+                if (connection) {
+                    try { await connection.disconnect(); } catch (e) { error('断开旧连接时出错', e); }
+                }
+
+                log('开始连接GAN魔方...');
+                connectBtn.disabled = true;
+                resetGyroBtn.disabled = true;
+                newScrambleBtn.disabled = true;
+                statusEl.innerHTML = '⏳ 选择设备...';
+                macEl.innerText = '';
+                modelEl.innerText = '连接中...';
+                gyroEl.innerHTML = '🧭 姿态: 等待数据...';
+
+                connection = await connectGanCube(macProvider);
+
+                log(`✅ 连接成功！设备: ${connection.deviceName}`);
+                log(`MAC: ${connection.deviceMAC}`);
+                macEl.innerText = `🧩 MAC: ${connection.deviceMAC}`;
+                modelEl.innerText = `📱 型号: ${connection.deviceName}`;
+                statusEl.innerHTML = '✅ 已连接';
+                resetGyroBtn.disabled = false;
+                newScrambleBtn.disabled = false;
+
+                subscription = connection.events$.subscribe({
+                    next: (event) => {
+                        switch (event.type) {
+                            case 'FACELETS':
+                                updateFacelets(event.facelets);
+                                handleFaceletsForTiming(event.facelets);
+                                break;
+                            case 'GYRO':
+                                handleGyro(event.quaternion);
+                                break;
+                            case 'MOVE':
+                                handleMoveForTiming(event);
+                                connection.sendCubeCommand({ type: 'REQUEST_FACELETS' }).catch(() => {});
+                                break;
+                            case 'DISCONNECT':
+                                log('⚠️ 断开');
+                                statusEl.innerHTML = '⚪ 已断开';
+                                clearTimers();
+                                connectBtn.disabled = false;
+                                resetGyroBtn.disabled = true;
+                                newScrambleBtn.disabled = true;
+                                gyroEl.innerHTML = '🧭 姿态: 等待数据...';
+                                if (subscription) subscription.unsubscribe();
+                                subscription = null;
+                                showToast('连接已断开，请重新连接', 2000);
+                                break;
+                            default: break;
+                        }
+                    },
+                    error: (err) => {
+                        error(`事件流错误: ${err}`);
+                        if (connection) connection.disconnect().catch(() => {});
+                    }
+                });
+
+                await connection.sendCubeCommand({ type: 'REQUEST_FACELETS' });
+
+                const faceletsInterval = stableMode ? 1500 : 3000;
+                const batteryInterval = stableMode ? 5000 : 10000;
+
+                pollTimer = setInterval(() => {
+                    if (connection) connection.sendCubeCommand({ type: 'REQUEST_FACELETS' }).catch(() => {});
+                }, faceletsInterval);
+
+                heartbeatTimer = setInterval(() => {
+                    if (connection) connection.sendCubeCommand({ type: 'REQUEST_BATTERY' }).catch(() => {});
+                }, batteryInterval);
+
+                log(`自动同步已启动 (Facelets间隔: ${faceletsInterval}ms, 心跳: ${batteryInterval}ms)`);
+                connectBtn.disabled = false;
+            } catch (err) {
+                error(`连接失败: ${err.message}`);
+                statusEl.innerHTML = '❌ 连接失败';
+                connectBtn.disabled = false;
+                if (subscription) {
+                    subscription.unsubscribe();
+                    subscription = null;
+                }
+                connection = null;
+            }
+        }
+
+        // ==================== UI 交互 ====================
+        const connectBtn = document.getElementById('connectBtn');
+        const resetGyroBtn = document.getElementById('resetGyroBtn');
+        const newScrambleBtn = document.getElementById('newScrambleBtn');
+        const statusEl = document.getElementById('status');
+        const macEl = document.getElementById('macAddress');
+        const modelEl = document.getElementById('modelInfo');
+        const scrambleContainer = document.getElementById('scramble-steps-container');
+        const timerEl = document.getElementById('timer-area');
+        const statusBadge = document.getElementById('status-badge');
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsPanel = document.getElementById('settings-panel');
+        const showLogCheckbox = document.getElementById('show-log');
+        const logContainer = document.getElementById('log-container');
+        const bgColorPicker = document.getElementById('bg-color-picker');
+        const historyHeader = document.getElementById('history-header');
+        const stableModeCheckbox = document.getElementById('stable-mode');
+
+        // 预设背景色
+        const bgPresets = [
+            { name: '白', color: 0xffffff, theme: 'light' },
+            { name: '浅灰', color: 0xcccccc, theme: 'light' },
+            { name: '深灰', color: 0x333333, theme: 'dark' },
+            { name: '黑', color: 0x000000, theme: 'dark' },
+            { name: '深蓝', color: 0x11151f, theme: 'dark' }
+        ];
+        let currentBgIndex = 4;
+
+        // 生成色块
+        bgPresets.forEach((preset, index) => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch';
+            swatch.style.backgroundColor = '#' + preset.color.toString(16).padStart(6, '0');
+            swatch.dataset.index = index;
+            swatch.title = preset.name;
+            if (index === currentBgIndex) swatch.classList.add('active');
+            swatch.addEventListener('click', () => {
+                document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+                swatch.classList.add('active');
+                currentBgIndex = index;
+                setBackgroundColor(preset.color);
+                document.body.className = preset.theme === 'light' ? 'theme-light' : 'theme-dark';
+            });
+            bgColorPicker.appendChild(swatch);
+        });
+
+        // 历史成绩折叠
+        historyHeader.addEventListener('click', toggleHistory);
+
+        // 设置面板
+        settingsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsPanel.style.display = settingsPanel.style.display === 'flex' ? 'none' : 'flex';
+        });
+        document.addEventListener('click', (e) => {
+            if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+                settingsPanel.style.display = 'none';
+            }
+        });
+
+        showLogCheckbox.addEventListener('change', (e) => {
+            logContainer.classList.toggle('hidden', !e.target.checked);
+        });
+
+        // 按钮事件
+        connectBtn.addEventListener('click', () => connectCube(stableModeCheckbox.checked));
+        resetGyroBtn.addEventListener('click', resetGyro);
+        newScrambleBtn.addEventListener('click', newScramble);
+
+        // 更新打乱UI
+        function updateScrambleUI() {
+            scrambleContainer.innerHTML = '';
+            scrambleSteps.forEach((step) => {
+                const span = document.createElement('span');
+                span.className = 'scramble-step';
+                span.textContent = step;
+                scrambleContainer.appendChild(span);
+            });
+            updateScrambleUIStyle();
+        }
+
+        function updateScrambleUIStyle() {
+            const stepSpans = scrambleContainer.children;
+            for (let i = 0; i < stepSpans.length; i++) {
+                stepSpans[i].classList.remove('completed', 'current', 'error');
+                if (i < currentStepIndex) {
+                    stepSpans[i].classList.add('completed');
+                } else if (i === currentStepIndex) {
+                    if (i === undoStepIndex) {
+                        stepSpans[i].classList.add('error');
+                    } else {
+                        stepSpans[i].classList.add('current');
+                    }
+                }
+            }
+        }
+
+        function updateTimerDisplay(value) {
+            if (typeof value === 'number') {
+                if (currentState === STATE_OBSERVING) {
+                    timerEl.textContent = Math.floor(value);
+                } else if (currentState === STATE_TIMING) {
+                    timerEl.textContent = (value / 1000).toFixed(2);
+                }
+            } else {
+                timerEl.textContent = value;
+            }
+        }
+
+        function updateStatusBadge() {
+            switch (currentState) {
+                case STATE_SCRAMBLING: statusBadge.textContent = '打乱中'; break;
+                case STATE_OBSERVING: statusBadge.textContent = '观察中'; break;
+                case STATE_TIMING: statusBadge.textContent = '计时中'; break;
+                case STATE_SOLVED: statusBadge.textContent = '已复原'; break;
+                case STATE_DNF: statusBadge.textContent = 'DNF'; break;
+                default: statusBadge.textContent = '空闲';
+            }
+        }
+
+        function refreshUI(extra) {
+            if (scrambleContainer.children.length !== scrambleSteps.length) {
+                updateScrambleUI();
+            } else {
+                updateScrambleUIStyle();
+            }
+            updateStatusBadge();
+            if (typeof extra === 'number') {
+                updateTimerDisplay(extra);
+            } else if (typeof extra === 'string') {
+                timerEl.textContent = extra;
+            }
+        }
+
+        // 设置回调
+        setOnStateUpdateCallback(refreshUI);
+        setOnSolvedCallback(addHistoryRecord);
+
+        // 初始化
+        const container = document.getElementById('canvas-container');
+        init3D(container, 0x11151f);
+        setBackgroundColor(0x11151f);
+        renderHistoryList();
+        updateScrambleUI();
+
+        window.addEventListener('resize', resizeRenderer);
+
+        log('应用启动完成');
+    </script>
+</body>
+</html>
